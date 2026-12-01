@@ -1,0 +1,17 @@
+# Raw data files — too large for GitHub (~300MB)
+data/raw/
+
+# ------------------------------------------
+# Tableau Extracts (hyper files which connects sql and tableau)
+
+tableau/extracts/*.hyper
+*.hyper
+
+# ------------------------------------------
+# Temporary and Log Files
+
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
