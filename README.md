@@ -1,368 +1,235 @@
-\# Environmental Protection Agency Toxics Release Inventory (EPA TRI) — Environmental Justice Analysis (2018–2022)
+# Environmental Protection Agency Toxics Release Inventory (EPA TRI) — Environmental Justice Analysis (2018–2022)
 
+This project looks at industrial toxic releases reported to the US Environmental Protection Agency (EPA) between 2018 and 2022. I combined EPA's Toxics Release Inventory (TRI) data with county-level demographic information from the US Census Bureau to explore where reported releases were concentrated and whether those patterns were associated with income and minority population.
 
+The analysis covers **397,316 facility–chemical–year records**. It includes data preparation, SQL analysis, statistical testing, and a Tableau workbook with five interactive dashboards.
 
-An end-to-end data analytics project analyzing \*\*1.97 billion pounds of industrial toxic releases\*\* across 397,316 facility-chemical-year records from the EPA's Toxics Release Inventory (TRI), joined with US Census demographic data to test whether toxic burden falls disproportionately on lower-income and higher-minority communities.
+## Tools and Technologies
 
-
-
-\---
-
-
-
-\## Tools \& Technologies
-
-
-
-| Stage | Tool | Purpose |
-
+| Stage | Tool | How it was used |
 |---|---|---|
+| Data Review | Microsoft Excel | Inspected source files, checked columns and missing values, and identified differences in measurement units |
+| Data Cleaning and Analysis | Python (Pandas, NumPy, SciPy) | Combined five years of data, standardized chemical names, converted units, joined Census data, and ran statistical tests |
+| Database Analysis | MySQL 8.0 | Queried and combined data using joins, CTEs, window functions, and aggregations |
+| Visualization | Tableau Desktop | Built five dashboards to explore release trends, facilities, sectors, chemicals, and environmental justice patterns |
 
-| Data Audit | Microsoft Excel | Schema inspection, missing value profiling, unit inconsistency discovery |
+## Data Sources
 
-| Cleaning \& EDA | Python (Pandas, NumPy, SciPy) | 5-year ingestion, chemical standardization, unit conversion, Census join, statistical testing |
+- **EPA TRI:** [TRI Basic Data Files](https://www.epa.gov/toxics-release-inventory-tri-program/tri-basic-plus-data-files-calendar-years-1987-2023)
+- **Demographic Data:** US Census Bureau, American Community Survey (ACS) 2022 5-Year Estimates, retrieved through the Census API.
 
-| Relational Analysis | MySQL 8.0 | Multi-table aggregations, window functions, CTEs, sector-level and corporate-level queries |
+**Coverage:** 2018–2022, including the 50 US states and Washington, DC. US territories were excluded because county-level demographic data could not be joined consistently for this analysis.
 
-| Visualization | Tableau Desktop | 5-dashboard interactive workbook |
+**Dataset size:** 397,316 facility–chemical–year records, covering 22,068 facilities, 577 chemicals, and 51 state/DC jurisdictions.
 
+## Project Structure
 
-
-\---
-
-
-
-\## Dataset
-
-
-
-\*\*Source:\*\* \[EPA Toxics Release Inventory Basic Data Files](https://www.epa.gov/toxics-release-inventory-tri-program/tri-basic-plus-data-files-calendar-years-1987-2023)
-
-
-
-\*\*Coverage:\*\* 2018–2022 (5 years, continental US + DC)
-
-
-
-\*\*Demographic data:\*\* US Census Bureau American Community Survey (ACS) 5-Year Estimates 2022, pulled via Census API at the county level
-
-
-
-\*\*Scale:\*\* 397,316 facility-chemical-year records across 22,068 unique facilities, 577 chemicals, 51 states/DC
-
-
-
-\---
-
-
-
-\## Project Structure
-
-
-
-```
-
-EPA\_TRI\_Analysis/
-
+```text
+EPA_TRI_Analysis/
 ├── data/
-
-│   ├── raw/              # Raw TRI files — NOT included (see download instructions)
-
-│   └── processed/        # Cleaned CSVs and EDA summary tables
-
+│   ├── raw/                         # Original EPA files (download separately)
+│   └── processed/                   # Cleaned CSVs and EDA summary files
 ├── notebooks/
-
-│   └── 01\_EPA\_TRI\_Loading\_Cleaning.ipynb
-
+│   └── 01_EPA_TRI_Loading_Cleaning.ipynb
 ├── sql/
-
-│   ├── epa\_tri\_analysis\_queries.sql     # 8 analytical queries
-
-│   └── epa\_tri\_dashboard\_tables.sql     # Dashboard pre-aggregation tables
-
+│   ├── epa_tri_analysis_queries.sql
+│   └── epa_tri_dashboard_tables.sql
 ├── tableau/
-
-│   └── EPA\_TRI\_Analysis.twbx
-
-├── dashboard\_images/
-
+│   ├── EPA_TRI_Analysis.twbx
+│   └── extracts/                    # Local Tableau .hyper extracts; not committed
+├── dashboard_images/                # Dashboard screenshots
 ├── docs/
-
-│   └── decision\_log.md                  # 16 documented decisions
-
+│   └── decision_log.md              # Project decisions and reasoning
+├── .gitignore
 └── README.md
-
 ```
 
+The original EPA files and standalone Tableau `.hyper` extracts are not included in the repository. The raw files can be downloaded using the instructions below. The extracts are generated for Tableau and can be recreated from the processed data and database tables.
 
+## Running the Project
 
-\---
+### Prerequisites
 
+- Python 3.9 or later
+- MySQL 8.0
+- Tableau Desktop
+- Python packages: `pandas`, `numpy`, `scipy`, `requests`, `census`, `us`, `pymysql`, and `sqlalchemy`
 
+Install the required Python packages:
 
-\## Reproducing This Project
+```bash
+pip install pandas numpy scipy requests census us pymysql sqlalchemy
+```
 
+### Step 1: Download the EPA Data
 
+Download the **Basic Data Files** for calendar years 2018–2022 from the [EPA TRI data page](https://www.epa.gov/toxics-release-inventory-tri-program/tri-basic-plus-data-files-calendar-years-1987-2023).
 
-\### Prerequisites
+Extract each year's file into its corresponding folder:
 
-Python 3.9+ with: `pandas`, `numpy`, `scipy`, `requests`, `census`, `us`, `pymysql`, `sqlalchemy`
+```text
+data/raw/2018/2018_us.csv
+data/raw/2019/2019_us.csv
+data/raw/2020/2020_us.csv
+data/raw/2021/2021_us.csv
+data/raw/2022/2022_us.csv
+```
 
+### Step 2: Get a Census API Key
 
+Request a free key from the [Census API key page](https://api.census.gov/data/key_signup.html). Add the key where the notebook asks for it.
 
-\### Step 1: Download raw data
+### Step 3: Run the Cleaning Notebook
 
-Download "Basic Data Files" ZIPs for 2018–2022 from \[EPA TRI](https://www.epa.gov/toxics-release-inventory-tri-program/tri-basic-plus-data-files-calendar-years-1987-2023). Extract each into `data/raw/YYYY/` as `YYYY\_us.csv`.
+Open `notebooks/01_EPA_TRI_Loading_Cleaning.ipynb`.
 
+Before running it, update the Census API key and your local MySQL connection details. Then run the notebook to load, clean, and prepare the data.
 
+### Step 4: Set Up MySQL
 
-\### Step 2: Get a Census API key
-
-Free registration at \[api.census.gov/data/key\_signup.html](https://api.census.gov/data/key\_signup.html). Takes 1 minute.
-
-
-
-\### Step 3: Run the notebook
-
-Open `notebooks/01\_EPA\_TRI\_Loading\_Cleaning.ipynb`. Replace the Census API key placeholder and MySQL credentials. Run all cells.
-
-
-
-\### Step 4: Set up MySQL
+Create the database:
 
 ```sql
-
-CREATE DATABASE epa\_tri\_analysis;
-
-USE epa\_tri\_analysis;
-
+CREATE DATABASE epa_tri_analysis;
+USE epa_tri_analysis;
 ```
 
-Run `sql/epa\_tri\_dashboard\_tables.sql` to create and populate all dashboard tables.
+Run `sql/epa_tri_dashboard_tables.sql` to create and populate the tables used by the Tableau dashboards. The analytical queries are available in `sql/epa_tri_analysis_queries.sql`.
 
+### Step 5: Open Tableau
 
+Open `tableau/EPA_TRI_Analysis.twbx`. If Tableau asks for a connection, point the data sources to your local MySQL database or the corresponding extracts.
 
-\### Step 5: Open Tableau
+## Data Preparation and Analysis
 
-Open `tableau/EPA\_TRI\_Analysis.twbx`. Reconnect data sources to your local MySQL if prompted.
+### 1. Reviewing the Source Files
 
+I started by inspecting the 2022 EPA file in Excel. It was a pipe-delimited file with 122 columns. That review surfaced several issues that needed to be handled before analysis:
 
+- The file used both pounds and grams. Grams were reported for Dioxin, so those records needed unit conversion.
+- The underground injection column (5.4) contained only zero values. EPA had moved this reporting area to its separate Underground Injection Control (UIC) programme after 2008.
+- SIC industry code columns were almost entirely empty, while NAICS information was available.
+- Release information was spread across multiple sub-columns and needed to be grouped into broader pathways for analysis.
 
-\---
+### 2. Cleaning and Combining the Data in Python
 
+I combined the five annual files, which contained roughly 80,000 records each. I reduced the working dataset from 122 columns to 29, keeping the fields needed for the analysis.
 
+**Unit conversion:** There were 4,172 Dioxin records reported in grams. I converted those values to pounds using the factor `0.00220462`.
 
-\## Pipeline — What We Did and Why
+**Chemical names:** Some CAS numbers had different chemical names across reporting years because of changes in EPA terminology. I used the most frequently occurring name for each CAS number as its standard name. This reduced the number of distinct chemical names from 592 to 577.
 
+**Release totals:** I compared the totals calculated from the individual release fields with EPA's pre-calculated total. The aggregate totals matched, although 6.07% of individual records differed by more than 1%, largely because of off-site M-code transfers. I therefore used EPA's pre-calculated total as the main release measure.
 
+**Geographic scope:** I excluded American Samoa, Guam, the Northern Mariana Islands, Puerto Rico, and the US Virgin Islands. The county-level Census demographic join was more consistent for the 50 states and Washington, DC, so I kept the analysis within that scope.
 
-\### Stage 1: Excel Audit
+**Census join:** I matched county records to the 2022 ACS data in two stages. First, I matched county names after removing geographic suffixes. Then I used fuzzy string matching for cases such as Alaska boroughs and Virginia independent cities. The final match rate was 98.8% (2,474 of 2,505 county records).
 
-Opened `2022\_us.csv` as a 122-column pipe-delimited file. Key discoveries:
+### 3. Analysing the Data in MySQL
 
-\- Two unit values (Pounds and Grams) — Grams used exclusively for Dioxin, the most toxic chemical in the dataset
+I loaded three main tables into MySQL:
 
-\- Underground injection column (5.4) is all zeros — reclassified to separate EPA UIC program after 2008
+- `tri_facilities` — 397,316 records
+- `county_demographics` — 2,505 records
+- `chemical_reference` — 577 records
 
-\- SIC industry codes 99.9% empty — EPA migrated to NAICS; SIC columns dropped
+The SQL analysis includes eight queries covering year-over-year comparisons, joins, conditional aggregations, CTEs, `HAVING` filters, pivot-style comparisons, and corporate-level rankings.
 
-\- Release pathways needed consolidation from 14 sub-columns into 5 meaningful categories
+I also created six pre-aggregated tables for Tableau: `tb_yearly`, `tb_chemical`, `tb_sector`, `tb_facility`, `tb_parent`, and `tb_county_ej`. Using these tables allowed the dashboards to work from prepared extracts rather than repeatedly running complex live queries.
 
+### 4. Building the Tableau Dashboards
 
+The Tableau workbook contains five dashboards:
 
-\### Stage 2: Python Cleaning
+1. **Overview** — release trends, release pathways, and leading chemicals.
+2. **Facility & Sector Signals** — sector comparisons, changes around 2020, and facility locations.
+3. **Environmental Justice** — county-level release burden alongside income and minority-population measures.
+4. **Chemical Hazards** — release volumes for carcinogens, PBTs, and PFAS, plus leading carcinogens.
+5. **Corporate Rankings** — parent-company comparisons and the relationship between facility counts and release volumes.
 
+The workbook uses Tableau extracts built from the pre-aggregated MySQL tables.
 
+## Key Findings
 
-\*\*Loading:\*\* 5 years × \~80K rows = \~400K rows combined. Column selection reduced from 122 → 29 columns (76% reduction while retaining all analytical content).
+The following are the main results recorded during the analysis.
 
+### 1. Releases Declined Between 2018 and 2022 Among the Facilities Compared
 
+For 18,912 facilities present in both periods, the Wilcoxon signed-rank test showed a 10.7% decline in releases between 2018 and 2022 (`p` approximately 0). The comparison indicates that releases from this matched group were lower in 2022 than in 2018. It does not, on its own, establish that the pandemic caused the decline.
 
-\*\*Unit conversion:\*\* 4,172 Dioxin rows reported in grams converted to pounds by multiplying by 0.00220462. This is analytically significant — Dioxin is so toxic that even microgram quantities have public health significance, motivating the PBT/PFAS analysis track.
+### 2. Metal Mining Accounted for a Large Share of Reported Releases
 
+The analysis identified 106 Metal Mining facilities reporting 7.42 billion pounds over the five-year period, representing 44% of the releases in the comparison. The Chemicals sector, with 3,961 facilities, reported 2.50 billion pounds. Red Dog Operations in Alaska accounted for 20.4% of the reported US total in this dataset.
 
+### 3. Lower-Income Counties Tended to Have Higher Release Burdens per Person
 
-\*\*Chemical name standardization:\*\* 15 CAS# numbers mapped to multiple chemical names across years due to EPA taxonomy updates (e.g., CAS# N495 appeared as "Nickel compounds" and "Nickel And Nickel Compounds"). Fixed by assigning the most frequent name per CAS# as the canonical name. Reduced unique chemical names from 592 → 577.
+The county-level Spearman correlation between median household income and releases per capita was negative (`r = -0.090`, `p < 0.001`). This is a weak relationship, although it was statistically significant. The direction was negative across all ten sectors tested. Wood Products (`r = -0.317`) and Plastics & Rubber (`r = -0.308`) showed the strongest relationships. The lowest-income quartile had a median per-capita release measure 1.8 times that of the highest-income quartile.
 
+### 4. Carcinogens Made Up a Substantial Share of Reported Releases
 
+The analysis recorded 2.25 billion pounds of carcinogens released between 2018 and 2022, or 13.3% of total releases. Arsenic compounds accounted for 1.26 billion pounds. Plastics & Rubber had the highest carcinogen share among the sectors, at 50.3%.
 
-\*\*Validation:\*\* Our computed total releases matched EPA's pre-computed total at 0.0000% difference at the aggregate level. 6.07% of individual rows showed >1% discrepancy due to off-site M-code transfers — resolved by using EPA's pre-computed total as the primary analysis metric.
+### 5. PBT Chemicals Require More Than a Volume-Based Comparison
 
+The analysis recorded 2.98 billion pounds of Persistent, Bioaccumulative, and Toxic (PBT) chemicals. Lead was the largest PBT carcinogen by reported release volume, at 56 million pounds. The decision log notes that release weight alone does not capture the different levels of toxicity or potential risk associated with individual chemicals.
 
+### 6. Sumter County, Alabama, Stood Out in the County-Level PFAS Comparison
 
-\*\*US territories excluded:\*\* AS, GU, MP, PR, VI removed — Census demographic data joins most reliably at the county level for the 50 states + DC. Documented scope boundary, not an oversight.
+Sumter County had a 74.5% minority population, a median household income of $31,726, and 147,530 pounds of reported PFAS releases. It was the leading county in the analysis for PFAS releases.
 
+### 7. Carcinogens Had Lower Median Release Amounts per Reporting Record
 
+The Mann–Whitney test found a difference between the median release amounts for carcinogens and non-carcinogens (`p` approximately 0). The median was 26 pounds for carcinogens and 180 pounds for non-carcinogens. High-volume chemicals such as zinc, nitrates, and ammonia contributed to the larger non-carcinogen volumes. This is one reason total weight should not be treated as a direct measure of health risk.
 
-\*\*Census demographic join:\*\* 2,473 counties joined with ACS 2022 data via two-stage matching: (1) exact name match after geographic type suffix stripping, (2) fuzzy string matching (difflib, cutoff=0.75) for Alaska boroughs and Virginia independent cities. Final match rate: 98.8% (2,474/2,505 counties).
+## Data Quality, Decisions, and Limitations
 
+I kept a decision log in `docs/decision_log.md` to record the choices made during data preparation and analysis, along with the reasons for them. It covers:
 
+- Form-type filtering and unit conversion
+- Release pathway consolidation
+- Chemical name standardization using CAS numbers
+- Exclusion of US territories from the county-level demographic analysis
+- County-name matching using exact and fuzzy matching
+- The all-zero underground injection field and the related EPA reporting change
+- Comparison of calculated release totals with EPA's pre-calculated totals
+- Selection of non-parametric statistical tests for skewed data
 
-\### Stage 3: SQL Analysis
+### Known Limitations
 
+- **Connecticut:** The Census Bureau changed county geography to planning regions in 2022. Eight Connecticut county records did not have a demographic match.
+- **Virginia:** Some independent cities had incomplete demographic matches. These cases are documented individually.
+- **Release weight is not the same as risk:** Pounds released do not account for differences in toxicity, exposure, or environmental fate. EPA's Risk-Screening Environmental Indicators (RSEI) data would be a useful addition to a future version of this analysis.
+- **County averages can hide local differences:** County-level comparisons may conceal disparities within a county. Census tract or ZIP-code-level analysis could provide a more detailed picture, where suitable data is available.
 
+## Dashboard Screenshots
 
-Three linked tables loaded into MySQL: `tri\_facilities` (397,316 rows), `county\_demographics` (2,505 rows), `chemical\_reference` (577 rows).
+### Overview
 
+![Overview dashboard](dashboard_images/01_Overview.png)
 
+### Facility & Sector Signals
 
-8 queries demonstrating: year-over-year window functions, multi-table JOINs, conditional aggregation (CASE WHEN), CTEs, HAVING filters, pivot-style comparisons, and a corporate accountability ranking query.
+![Facility and Sector Signals dashboard](dashboard_images/02_Facility_Sector_Signals.png)
 
+### Environmental Justice
 
+![Environmental Justice dashboard](dashboard_images/03_Environmental_Justice.png)
 
-Pre-aggregated 6 Tableau-ready summary tables (`tb\_yearly`, `tb\_chemical`, `tb\_sector`, `tb\_facility`, `tb\_parent`, `tb\_county\_ej`) to eliminate live query performance issues in Tableau.
+### Chemical Hazards
 
+![Chemical Hazards dashboard](dashboard_images/04_Chemical_Hazards.png)
 
+### Corporate Rankings
 
-\### Stage 4: Tableau
+![Corporate Rankings dashboard](dashboard_images/05_Corporate_Rankings.png)
 
-5-dashboard workbook using Extract connections to pre-aggregated MySQL tables. Dashboards: Overview, Facility \& Sector Signals, Environmental Justice, Chemical Hazards, Corporate Rankings.
+---
 
+## Project by
 
+**Nagendar Varkala**
 
-\---
-
-
-
-\## Key Findings
-
-
-
-\*\*1. COVID-19 reduced industrial releases by 10.7% (2018→2022, same facilities)\*\*
-
-Wilcoxon signed-rank test, n=18,912 paired facilities, p≈0. The 2020 dip was real and statistically significant, not noise. Notably, 2022 releases had not fully recovered to 2018 levels, suggesting some industrial contraction was permanent.
-
-
-
-\*\*2. Metal Mining produces 70x more toxic waste per facility than the average sector\*\*
-
-106 Metal Mining facilities produced 7.42 billion lbs over 5 years — 44% of all releases — while the next sector (Chemicals, 3,961 facilities) produced 2.50 billion lbs. Red Dog Operations (Alaska) alone accounts for 20.4% of all US industrial toxic releases in this dataset.
-
-
-
-\*\*3. Lower-income counties bear significantly higher toxic release burdens\*\*
-
-Spearman r = -0.090, p<0.001. The pattern holds across all 10 sectors tested, with Wood Products (r=-0.317) and Plastics \& Rubber (r=-0.308) showing the strongest income-burden relationships. Q1 (lowest income) counties have median releases per capita 1.8× higher than Q4 (highest income) counties.
-
-
-
-\*\*4. 2.25 billion pounds of confirmed carcinogens released 2018–2022\*\*
-
-13.3% of all releases are classified carcinogens. Arsenic compounds alone account for 1.26 billion lbs. Plastics \& Rubber sector has the highest carcinogen share at 50.3% — half of all releases from this sector are confirmed carcinogens.
-
-
-
-\*\*5. 2.98 billion pounds of Persistent Bioaccumulative Toxic (PBT) chemicals\*\*
-
-PBTs accumulate in ecosystems and human tissue indefinitely. Lead is the most released PBT carcinogen (56M lbs). Despite their extreme toxicity, PBTs represent only 0.002% of total releases by weight — volume alone dramatically understates their public health risk.
-
-
-
-\*\*6. PFAS burden falls on the most vulnerable communities\*\*
-
-Sumter County, Alabama — 74.5% minority population, $31,726 median household income — leads all US counties for PFAS chemical releases. This is the starkest single-county environmental justice case in the dataset.
-
-
-
-\*\*7. Carcinogenic chemicals are released in lower volumes than non-carcinogens (Mann-Whitney p≈0)\*\*
-
-Counterintuitively, carcinogens have a lower median release per report (26 lbs) than non-carcinogens (180 lbs). This is because the highest-volume chemicals (Zinc, Nitrates, Ammonia) are non-carcinogenic mining waste. Volume-only analysis systematically understates carcinogen public health risk.
-
-
-
-\---
-
-
-
-\## Data Quality \& Decisions
-
-
-
-16 decisions documented in `docs/decision\_log.md` covering:
-
-\- Form type filtering, unit conversion, pathway consolidation
-
-\- Chemical name standardization via CAS# canonical mapping
-
-\- US territory scope exclusion
-
-\- County name join strategy (exact match + fuzzy matching)
-
-\- Underground injection column (all zeros — documented EPA reclassification)
-
-\- Validation of computed totals against EPA pre-computed columns (0.0000% aggregate difference)
-
-\- Statistical test selection rationale (non-parametric due to extreme skew)
-
-
-
-\*\*Known limitations:\*\*
-
-\- Connecticut counties reclassified to planning regions in 2022 Census — 8 CT counties have no demographic match
-
-\- Virginia independent cities (20) have incomplete matches — documented per-city
-
-\- Raw pounds is an inadequate public health metric without toxicity weighting — RSEI scores (EPA's risk-screening tool) would strengthen the analysis and are identified as a natural extension
-
-\- County-level analysis masks within-county disparities — ZIP code or Census tract level would reveal stronger EJ patterns
-
-
-
-\---
-
-
-
-\## Dashboard Screenshots
-
-
-
-\### Overview
-
-!\[Overview](dashboard\_images/01\_Overview.png)
-
-
-
-\### Facility \& Sector Signals
-
-!\[Facility \& Sector Signals](dashboard\_images/02\_Facility\_Sector\_Signals.png)
-
-
-
-\### Environmental Justice
-
-!\[Environmental Justice](dashboard\_images/03\_Environmental\_Justice.png)
-
-
-
-\### Chemical Hazards
-
-!\[Chemical Hazards](dashboard\_images/04\_Chemical\_Hazards.png)
-
-
-
-\### Corporate Rankings
-
-!\[Corporate Rankings](dashboard\_images/05\_Corporate\_Rankings.png)
-
-
-
-\---
-
-
-
-\## Author
-
-
-
-\*\*Nagendar Varkala\*\*
-
-
-
-\- LinkedIn: \[linkedin.com/in/nagendar-varkala](https://linkedin.com/in/nagendar-varkala)
-
-\- GitHub: \[github.com/Nagendar23](https://github.com/Nagendar23)
-
-\- Portfolio : https://nagendar-dev.vercel.app/
-
-\- Email: varkalanagendar777@gmail.com
-
+- LinkedIn: [linkedin.com/in/nagendar-varkala](https://linkedin.com/in/nagendar-varkala)
+- GitHub: [github.com/Nagendar23](https://github.com/Nagendar23)
+- Portfolio: [nagendar-dev.vercel.app](https://nagendar-dev.vercel.app/)
+- Email: varkalanagendar777@gmail.com
